@@ -1,4 +1,4 @@
-﻿# NOTICE
+# NOTICE
 
 This package is a **repack of a third-party plugin**, published so that it can be
 installed with the ordinary dsh plugin command.
@@ -37,7 +37,11 @@ source.
    - `browser_scroll` 鈥?scrolls the nearest scrollable container when the page itself
      cannot move, accepts an explicit element target, and dispatches a wheel event
      when DOM scrolling does nothing (virtual lists, lazy loading).
-6. Build and test scripts, `devDependencies` and tsbuildinfo are not part of the
+6. **Chrome minimum lowered from 125 to 124** in the extension manifest: upstream
+   declares 125 without a code path that requires it (the newest extension API this
+   build touches is `chrome.sidePanel`, Chrome 114), and the previous 0.1.4 build ran
+   on Chrome 116. Raise it back once a feature actually needs 125.
+7. Build and test scripts, `devDependencies` and tsbuildinfo are not part of the
    tarball's runtime surface.
 
 ## What this repack does NOT change
