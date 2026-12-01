@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     把本包内置的 Chrome 扩展复制到固定目录，并打开 chrome://extensions 提示加载。
 
@@ -93,5 +93,5 @@ Write-Host '  2. 点「加载已解压的扩展程序」'
 Write-Host "  3. 选择目录：$Target"
 Write-Host '  4. 打开任意网页 → 点工具栏的 DeepSeek 图标 → 侧边栏显示「已连接」'
 Write-Host ''
-Write-Host '桥接地址留空即可：本包已把 19387（桌面端）加进扩展的自动探测端口。' -ForegroundColor DarkGray
+Write-Host '桥接地址留空即可：扩展会自动发现本机 dsh（信标端口 43189-43198，并兼容 19387/3080 等历史端口）。' -ForegroundColor DarkGray
 Write-Host '更新插件后请重新运行本脚本并点击扩展卡片上的「重新加载」。' -ForegroundColor DarkGray

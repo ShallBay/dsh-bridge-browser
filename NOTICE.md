@@ -5,40 +5,48 @@ installed with the ordinary dsh plugin command.
 
 ## Upstream
 
-- Project: `dsh-browser` — <https://github.com/Lum1104/dsh-browser>
+- Project: `dsh-browser` — <https://github.com/omdsh-dev/dsh-browser> (also reachable as `Lum1104/dsh-browser`)
 - Plugin package: `@yuxianglin/dsh-bridge-browser` (upstream keeps `"private": true`
   and is **not** published to npm; upstream ships it through `scripts/install.ps1`,
   which also builds the browser extension)
 - Author: Yuxiang Lin
 - License: MIT (see `LICENSE`, kept verbatim)
 
+This repack tracks upstream `main` (upstream 0.1.7, commit 305efcb) plus the local
+changes listed below. The `lib/` and `extension/` directories are built from that
+source.
+
 ## What this repack changes
 
 1. **Package identity.** Published under the `@shallbay` scope as
-   `@shallbay/dsh-bridge-browser`, with `"private"` removed,
-   so `dsh plugin add` can resolve it from the registry. The plugin's internal
-   identity (`export const name = 'bridge-browser'`) is unchanged.
-2. **Peer ranges widened** from `^0.1.x-rc.n` to `>=0.1.7-rc.2 <0.3.0`.
-   This matters: dsh refuses to install a plugin whose `@deepseek-ai/dsh*`
-   peerDependencies do not satisfy the running runtime, so the upstream range makes
-   the plugin uninstallable on DSH Desktop 2.x even though the code supports it.
-   The code carries the upstream `open.length >= 5` gateway branch, which handles both
-   the 0.1.x and the Desktop 2.x `wireStream.open` signatures.
+   `@shallbay/dsh-bridge-browser`, with `"private"` removed, so `dsh plugin add` can
+   resolve it from the registry. The plugin's internal identity
+   (`export const name = 'bridge-browser'`) is unchanged.
+2. **Peer ranges widened** from exact `0.2.2-rc.5` pins to `>=0.2.0-0 <0.3.0`, so the
+   plugin is installable across the 0.2.x line instead of one exact build.
 3. **Browser extension bundled** under `extension/`, so a single package delivers both
    halves (the WebSocket bridge plugin and the MV3 extension).
-4. **Extension discovery list extended** with `19387` — the port the DSH Desktop host
-   listens on (`bs=[19387,3080,3081,3090,14389,43189]`). Upstream probes only
-   `3080/3081/3090/14389/43189`, so with upstream's build a Desktop user must type the
-   bridge address by hand.
-5. Build and test scripts, `devDependencies` and tsbuildinfo removed from the tarball.
+4. **Extra discovery ports** — `19387` (the port DSH Desktop used before the
+   discovery beacon existed) is appended to the legacy probe list, so an older host
+   that is still running keeps being found.
+5. **New page actions** (this repack only, not upstream):
+   - `browser_select` — select an option in a native `<select>` by value, visible
+     label, or option index; also lists the options when called without one.
+   - `browser_drag` — press, interpolated moves, release as paired pointer/mouse
+     events, from one element to another element or to viewport coordinates.
+   - `browser_scroll` — scrolls the nearest scrollable container when the page itself
+     cannot move, accepts an explicit element target, and dispatches a wheel event
+     when DOM scrolling does nothing (virtual lists, lazy loading).
+6. Build and test scripts, `devDependencies` and tsbuildinfo are not part of the
+   tarball's runtime surface.
 
 ## What this repack does NOT change
 
-Runtime behaviour. `lib/` is built from upstream `main` (`tsc -b && tsdown`) with no
-source edits beyond the identity fields.
+Upstream runtime behaviour other than the additions above. Tool schemas, approvals,
+snapshot format and the bridge protocol come from upstream.
 
 ## Maintenance
 
-Upstream owns the code. If you re-run the upstream installer it will rebuild the plugin
-and the extension without the widening and without the extra discovery port, so this
-repack must be regenerated from upstream `main` after such an update.
+Upstream owns the code. Re-running the upstream installer would rebuild the plugin
+and extension without these changes, so this repack must be regenerated from
+upstream `main` after such an update.

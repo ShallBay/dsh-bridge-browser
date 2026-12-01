@@ -1,7 +1,7 @@
 {
   "name": "@shallbay/dsh-bridge-browser",
-  "version": "1.0.6",
-  "description": "dsh browser bridge: token-authenticated WebSocket carrier plus text-only browser_* tools that drive the user's own Chrome through the bundled extension. Repack of @yuxianglin/dsh-bridge-browser that installs from npm and also runs on the DSH Desktop 2.x profile.",
+  "version": "1.1.0",
+  "description": "Browser bridge for DeepSeek Harness: token-authenticated WebSocket carrier plus text-only browser_* tools (click, type, select, drag, scroll, tabs, upload, screenshots, devtools) that drive the user's own Chrome through the bundled MV3 extension. Repack of @yuxianglin/dsh-bridge-browser that installs from npm and tracks the current upstream main.",
   "keywords": [
     "dsh",
     "deepseek-harness",
@@ -19,7 +19,9 @@
   "bugs": {
     "url": "https://github.com/ShallBay/dsh-bridge-browser/issues"
   },
+  "icon": "./icon.svg",
   "dsh": {
+    "manifestVersion": 1,
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
@@ -44,23 +46,21 @@
       "types": "./lib/types/protocol.d.ts",
       "default": "./lib/protocol.js"
     },
-    "./invariant": {
-      "types": "./lib/types/invariant.d.ts",
-      "default": "./lib/invariant.js"
-    },
     "./client": "./lib/client.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
-    "./extension/*": "./extension/*",
-    "./package.json": "./package.json"
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "lib/index.js",
-    "lib/invariant.js",
     "lib/protocol.js",
     "lib/client.js",
     "lib/types/**/*.d.ts",
     "cordis.patch.yml",
     "src",
+    "locale/*.json",
+    "icon.svg",
     "extension",
     "scripts",
     "README.md",
@@ -68,23 +68,30 @@
     "LICENSE"
   ],
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.2 || ^4.0.4",
-    "@deepseek-ai/dsh-agent": ">=0.1.7-rc.2 <0.3.0",
-    "@deepseek-ai/dsh-api-gateway": ">=0.1.7-rc.2 <0.3.0",
-    "@deepseek-ai/dsh-attachment": ">=0.1.7-rc.2 <0.3.0",
-    "@deepseek-ai/dsh-client-connection": ">=0.1.7-rc.2 <0.3.0",
-    "@deepseek-ai/dsh-client-locale": ">=0.1.7-rc.2 <0.3.0",
-    "@deepseek-ai/dsh-client-ui-settings": ">=0.1.7-rc.2 <0.3.0",
-    "@deepseek-ai/dsh-client-ui-slots": ">=0.1.7-rc.2 <0.3.0",
-    "@deepseek-ai/dsh-home-paths": ">=0.1.7-rc.2 <0.3.0",
-    "@deepseek-ai/dsh-host-webserver": ">=0.1.7-rc.2 <0.3.0",
-    "@deepseek-ai/dsh-invariants": ">=0.1.7-rc.2 <0.3.0",
-    "@deepseek-ai/dsh-llm": ">=0.1.7-rc.2 <0.3.0",
-    "@deepseek-ai/dsh-session-persistence": ">=0.1.7-rc.2 <0.3.0",
-    "@deepseek-ai/dsh-tools": ">=0.1.7-rc.2 <0.3.0",
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/dsh-agent": ">=0.2.0-0 <0.3.0",
+    "@deepseek-ai/dsh-api-gateway": ">=0.2.0-0 <0.3.0",
+    "@deepseek-ai/dsh-attachment": ">=0.2.0-0 <0.3.0",
+    "@deepseek-ai/dsh-client-connection": ">=0.2.0-0 <0.3.0",
+    "@deepseek-ai/dsh-client-locale": ">=0.2.0-0 <0.3.0",
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.2.0-0 <0.3.0",
+    "@deepseek-ai/dsh-client-ui-slots": ">=0.2.0-0 <0.3.0",
+    "@deepseek-ai/dsh-experimental-worktree": ">=0.2.0-0 <0.3.0",
+    "@deepseek-ai/dsh-home-paths": ">=0.2.0-0 <0.3.0",
+    "@deepseek-ai/dsh-host-webserver": ">=0.2.0-0 <0.3.0",
+    "@deepseek-ai/dsh-llm": ">=0.2.0-0 <0.3.0",
+    "@deepseek-ai/dsh-session-persistence": ">=0.2.0-0 <0.3.0",
+    "@deepseek-ai/dsh-session-query": ">=0.2.0-0 <0.3.0",
+    "@deepseek-ai/dsh-tools": ">=0.2.0-0 <0.3.0",
     "react": ">=18.2.0 <19"
   },
   "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-experimental-worktree": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-session-query": {
+      "optional": true
+    },
     "@deepseek-ai/dsh-client-locale": {
       "optional": true
     },
@@ -99,20 +106,15 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/schemastery": "^3.18.4",
+    "@deepseek-ai/schemastery": "~3.19.0",
     "ws": "^8.21.0"
   },
-  "devDependencies": {
-    "@types/node": "^22.20.0",
-    "@types/ws": "^8.18.1",
-    "tsdown": "0.22.2",
-    "typescript": "^6.0.3"
+  "engines": {
+    "node": "^22.19 || >=24",
+    "dsh": ">=0.2.0-0 <0.3.0"
   },
   "scripts": {
     "build": "tsc -b --pretty false && tsdown && node -e \"require('node:fs').copyFileSync('src/client.js','lib/client.js')\"",
     "typecheck": "tsc -b --pretty false"
-  },
-  "engines": {
-    "node": "^22.19 || >=24"
   }
 }

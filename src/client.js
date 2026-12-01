@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Browser half of `@shallbay/dsh-bridge-browser`.
  *
  * When the host plugin is active, this client registers a General-settings row
@@ -18,19 +18,19 @@ window.__ModuleLoader__.load({
 
     const dictionaries = {
       zh: {
-        'bridgeAddress.title': '浏览器桥地址',
-        'bridgeAddress.help': '粘贴到 Chrome 扩展「桥地址」设置；本机一般无需 Token。',
-        'bridgeAddress.copy': '复制',
-        'bridgeAddress.copied': '已复制',
-        'bridgeAddress.loading': '正在读取…',
-        'bridgeAddress.unavailable': '暂时无法读取桥地址',
+        'bridgeAddress.title': '娴忚鍣ㄦˉ鍦板潃',
+        'bridgeAddress.help': '绮樿创鍒?Chrome 鎵╁睍銆屾ˉ鍦板潃銆嶈缃紱鏈満涓€鑸棤闇€ Token銆?,
+        'bridgeAddress.copy': '澶嶅埗',
+        'bridgeAddress.copied': '宸插鍒?,
+        'bridgeAddress.loading': '姝ｅ湪璇诲彇鈥?,
+        'bridgeAddress.unavailable': '鏆傛椂鏃犳硶璇诲彇妗ュ湴鍧€',
       },
       en: {
         'bridgeAddress.title': 'Browser bridge address',
         'bridgeAddress.help': 'Paste into the Chrome extension Bridge address setting. Loopback needs no token.',
         'bridgeAddress.copy': 'Copy',
         'bridgeAddress.copied': 'Copied',
-        'bridgeAddress.loading': 'Loading…',
+        'bridgeAddress.loading': 'Loading鈥?,
         'bridgeAddress.unavailable': 'Bridge address unavailable',
       },
     }
