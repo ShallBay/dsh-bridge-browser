@@ -1,11 +1,11 @@
-# NOTICE
+﻿# NOTICE
 
 This package is a **repack of a third-party plugin**, published so that it can be
 installed with the ordinary dsh plugin command.
 
 ## Upstream
 
-- Project: `dsh-browser` — <https://github.com/omdsh-dev/dsh-browser> (also reachable as `Lum1104/dsh-browser`)
+- Project: `dsh-browser` 鈥?<https://github.com/omdsh-dev/dsh-browser> (also reachable as `Lum1104/dsh-browser`)
 - Plugin package: `@yuxianglin/dsh-bridge-browser` (upstream keeps `"private": true`
   and is **not** published to npm; upstream ships it through `scripts/install.ps1`,
   which also builds the browser extension)
@@ -26,15 +26,15 @@ source.
    plugin is installable across the 0.2.x line instead of one exact build.
 3. **Browser extension bundled** under `extension/`, so a single package delivers both
    halves (the WebSocket bridge plugin and the MV3 extension).
-4. **Extra discovery ports** — `19387` (the port DSH Desktop used before the
+4. **Extra discovery ports** 鈥?`19387` (the port DSH Desktop used before the
    discovery beacon existed) is appended to the legacy probe list, so an older host
    that is still running keeps being found.
 5. **New page actions** (this repack only, not upstream):
-   - `browser_select` — select an option in a native `<select>` by value, visible
+   - `browser_select` 鈥?select an option in a native `<select>` by value, visible
      label, or option index; also lists the options when called without one.
-   - `browser_drag` — press, interpolated moves, release as paired pointer/mouse
+   - `browser_drag` 鈥?press, interpolated moves, release as paired pointer/mouse
      events, from one element to another element or to viewport coordinates.
-   - `browser_scroll` — scrolls the nearest scrollable container when the page itself
+   - `browser_scroll` 鈥?scrolls the nearest scrollable container when the page itself
      cannot move, accepts an explicit element target, and dispatches a wheel event
      when DOM scrolling does nothing (virtual lists, lazy loading).
 6. Build and test scripts, `devDependencies` and tsbuildinfo are not part of the
