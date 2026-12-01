@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     把本包内置的 Chrome 扩展复制到固定目录，并打开 chrome://extensions 提示加载。
 
