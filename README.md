@@ -119,7 +119,7 @@ npm run build        # 产物在 lib/
 | 1.0.4 | 补齐 unary `invoke` 的 peer —— 修复 `session.list` / `settings.describe` 报 `Cannot read properties of undefined` |
 | 1.0.5 | 仅元数据：补 `repository` / `homepage` / `bugs` |
 | 1.0.6 | 同 1.0.5（1.0.5 因首次发布被中断未生效，跳过） |
-| 1.1.0 | 同步上游 0.1.7（指针序列点击、upload/clipboard/devtools、发现信标）；新增 `browser_select` / `browser_drag`；滚动支持内层容器与 wheel 兜底 |
+| 1.1.0 | 同步上游 0.1.7（指针序列点击、upload/clipboard/devtools、发现信标）；新增 `browser_select` / `browser_drag`；滚动支持内层容器与 wheel 兜底；**浏览器扩展版本与插件统一为 1.1.0**，Chrome 最低版本下调到 124 |
 
 ## 已知限制
 

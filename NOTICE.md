@@ -41,7 +41,9 @@ source.
    declares 125 without a code path that requires it (the newest extension API this
    build touches is `chrome.sidePanel`, Chrome 114), and the previous 0.1.4 build ran
    on Chrome 116. Raise it back once a feature actually needs 125.
-7. Build and test scripts, `devDependencies` and tsbuildinfo are not part of the
+7. **Extension version aligned to the package version** (1.1.0 instead of upstream's
+   0.1.7), so the plugin and its bundled MV3 extension report the same version.
+8. Build and test scripts, `devDependencies` and tsbuildinfo are not part of the
    tarball's runtime surface.
 
 ## What this repack does NOT change
