@@ -43,6 +43,7 @@ source.
    on Chrome 116. Raise it back once a feature actually needs 125.
 7. **Extension version aligned to the package version** (1.1.0 instead of upstream's
    0.1.7), so the plugin and its bundled MV3 extension report the same version.
+9. **UI entry points repointed to this project**: the panel's GitHub link, its update check (now the repository's `package.json` version), the update command and the uninstall command all target this project and npm instead of upstream.
 8. Build and test scripts, `devDependencies` and tsbuildinfo are not part of the
    tarball's runtime surface.
 
