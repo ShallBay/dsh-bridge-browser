@@ -157,6 +157,7 @@ npm run build        # 产物在 lib/
 | 1.1.0 | 指针序列点击、upload/clipboard/devtools、发现信标；新增 `browser_select` / `browser_drag`；滚动支持内层容器与 wheel 兜底；扩展版本与插件统一；Chrome 最低 124 |
 | 1.1.1 | 扩展面板的 GitHub 链接、检查更新源、更新与卸载命令指向本仓库与 npm |
 | 1.2.0 | 新增 rowser_click { text }、rowser_hover、rowser_wait_for、rowser_downloads、rowser_cookies、rowser_storage、rowser_bridge_status；可操作性预检与索引失效自愈 |
+| 1.2.1 | npm 包描述改为纯功能描述；扩展版本同步为 1.2.1 |
 
 ## 已知限制
 

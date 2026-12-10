@@ -1,7 +1,7 @@
 {
   "name": "@shallbay/dsh-bridge-browser",
-  "version": "1.2.0",
-  "description": "Browser bridge for DeepSeek Harness: token-authenticated WebSocket carrier plus text-only browser_* tools (click, type, select, drag, scroll, tabs, upload, screenshots, devtools) that drive the user's own Chrome through the bundled MV3 extension. Repack of @yuxianglin/dsh-bridge-browser that installs from npm and tracks the current upstream main.",
+  "version": "1.2.1",
+  "description": "Drive the Chrome tab you are already using from DeepSeek Harness: read pages as structured text and click, type, select, drag, hover, scroll, navigate, manage tabs, upload files and inspect downloads, with your logins and approvals intact.",
   "keywords": [
     "dsh",
     "deepseek-harness",
