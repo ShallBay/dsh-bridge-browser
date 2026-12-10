@@ -129,6 +129,8 @@ interface ReadyConnection {
   remoteAddress: string | undefined
   /** Capabilities the extension advertised in its `hello`. */
   clientCaps: BridgeCaps
+  /** Extension version advertised in `hello`, when it sent one. */
+  clientVersion: string | undefined
   abort: AbortController
   pump: Promise<void>
   ping: NodeJS.Timeout
@@ -283,6 +285,29 @@ export class BridgeServer {
   }
 
   /**
+   * A model-facing summary of the bridge connection.
+   * @returns connection state, extension version and negotiated capabilities.
+   */
+  describeStatus(): {
+    connected: boolean
+    clientVersion: string | null
+    remoteAddress: string | null
+    devtools: boolean
+    snapshotMaxChars: number | null
+    maxInteractiveItems: number | null
+  } {
+    const current = this.current
+    return {
+      connected: current !== null,
+      clientVersion: current?.clientVersion ?? null,
+      remoteAddress: current?.remoteAddress ?? null,
+      devtools: isDevToolsCaps(current?.clientCaps.devTools),
+      snapshotMaxChars: current?.clientCaps.snapshotMaxChars ?? null,
+      maxInteractiveItems: current?.clientCaps.maxInteractiveItems ?? null,
+    }
+  }
+
+  /**
    * Whether the connected extension can serve the developer-tools group.
    * Read by the plugin when it (re)registers that tool group.
    * @returns true only for a live connection whose `hello` advertised devtools.
@@ -328,7 +353,7 @@ export class BridgeServer {
         }
         clearTimeout(helloTimer)
         helloTimer = undefined
-        this.promote(ws, remoteAddress, frame.caps)
+        this.promote(ws, remoteAddress, frame.caps, frame.clientVersion)
         return
       }
       this.handleReadyFrame(frame)
@@ -343,7 +368,7 @@ export class BridgeServer {
   }
 
   /** Promote an authenticated socket to the single active slot. */
-  private promote(ws: WebSocket, remoteAddress: string | undefined, clientCaps: BridgeCaps): void {
+  private promote(ws: WebSocket, remoteAddress: string | undefined, clientCaps: BridgeCaps, clientVersion: string | undefined): void {
     this.replaceConnection()
     const abort = new AbortController()
     const ping = setInterval(() => { sendFrame(ws, { t: 'ping' }) }, this.deps.pingIntervalMs ?? PING_INTERVAL_MS)
@@ -366,7 +391,7 @@ export class BridgeServer {
         }
       }
     })()
-    this.current = { ws, remoteAddress, clientCaps, abort, pump, ping }
+    this.current = { ws, remoteAddress, clientCaps, clientVersion, abort, pump, ping }
     sendFrame(ws, { t: 'hello.ok', caps: this.deps.caps })
     // Notify only after the new connection owns the slot, so a listener reading
     // `devToolsSupported()` sees the capability that just arrived.

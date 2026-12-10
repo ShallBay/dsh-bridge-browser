@@ -85,11 +85,16 @@ const TRUSTED_PARAMETER = {
 export const BROWSER_TOOL_NAMES = [
   'browser_snapshot',
   'browser_click',
+  'browser_hover',
   'browser_type',
   'browser_select',
+  'browser_storage',
   'browser_drag',
   'browser_press',
   'browser_scroll',
+  'browser_wait_for',
+  'browser_downloads',
+  'browser_cookies',
   'browser_navigate',
   'browser_open_tab',
   'browser_list_tabs',
@@ -102,6 +107,7 @@ export const BROWSER_TOOL_NAMES = [
   'browser_wait',
   'browser_clipboard',
   'browser_upload',
+  'browser_bridge_status',
 ] as const
 
 /**
@@ -126,6 +132,25 @@ export function registerBrowserTools(
   for (const tool of defineTools(call, options)) {
     disposers.set(tool.name, ctx.tools.register(tool))
   }
+  const status: ToolDefinition = defineTool({
+    name: 'browser_bridge_status',
+    description: 'Report the bridge connection: whether the extension is connected, its version and negotiated capabilities, and whether the developer-tools group is available. Read-only.',
+    parameters: {},
+    timeoutMs: options.toolTimeoutMs,
+    output: TEXT_OUTPUT,
+    execute: async () => {
+      const state = bridge.describeStatus()
+      const lines = [
+        state.connected ? `Extension: connected${state.clientVersion === null ? '' : ` (v${state.clientVersion})`}` : 'Extension: not connected',
+        `Developer tools: ${state.devtools ? 'available' : 'unavailable (extension did not advertise the capability)'}`,
+        `Snapshot budget: ${state.snapshotMaxChars ?? 'unknown'} chars, ${state.maxInteractiveItems ?? 'unknown'} interactive items`,
+        `Remote address: ${state.remoteAddress ?? 'unknown'}`,
+        `Tools: ${BROWSER_TOOL_NAMES.length} browser_* tool names`,
+      ]
+      return { text: lines.join('\n') }
+    },
+  })
+  disposers.set(status.name, ctx.tools.register(status))
   return disposers
 }
 
@@ -182,6 +207,7 @@ function defineTools(call: Call, options: BrowserToolsOptions): ToolDefinition[]
     parameters: {
       index: { type: 'number', description: 'Element index from the browser_snapshot inventory.' },
       selector: { type: 'string', description: 'CSS selector for the target element.' },
+      text: { type: 'string', description: 'Visible text of the element to click. Matched case-insensitively against element text, preferring the innermost visible match; use it for options that never enter the snapshot inventory.' },
       frame: FRAME_PARAMETER,
       action: { type: 'string', enum: ['click', 'dblclick'], description: 'Click or double-click; defaults to click.' },
       button: { type: 'string', enum: ['left', 'right', 'middle'], description: 'Mouse button; defaults to left.' },
@@ -454,14 +480,92 @@ function defineTools(call: Call, options: BrowserToolsOptions): ToolDefinition[]
     },
   })
 
+  const hover = (): ToolDefinition => defineTool({
+    name: 'browser_hover',
+    description: 'Move the pointer over an element by index, selector, or visible text so hover-only menus, tooltips and cards open.',
+    parameters: {
+      index: { type: 'number', description: 'Element index from the browser_snapshot inventory.' },
+      selector: { type: 'string', description: 'CSS selector for the target element.' },
+      text: { type: 'string', description: 'Visible text of the element to hover.' },
+      frame: FRAME_PARAMETER,
+    },
+    timeoutMs: options.toolTimeoutMs,
+    output: TEXT_OUTPUT,
+    execute: (args, exec) => call(exec, 'browser_hover', args as Record<string, unknown>),
+  })
+
+  const waitFor = (): ToolDefinition => defineTool({
+    name: 'browser_wait_for',
+    description: 'Wait until a condition holds: a selector appears, page text appears, or the URL matches. Returns as soon as one condition holds.',
+    parameters: {
+      selector: { type: 'string', description: 'CSS selector that must exist.' },
+      state: { type: 'string', enum: ['visible', 'attached', 'hidden'], description: 'Expected selector state; defaults to visible.' },
+      text: { type: 'string', description: 'Text that must appear in the page (case-insensitive).' },
+      url: { type: 'string', description: 'Substring, or /regular-expression/ between slashes, that the URL must match.' },
+      timeoutMs: { type: 'number', description: 'Give up after this many milliseconds; defaults to 15000, capped at 60000.' },
+      frame: FRAME_PARAMETER,
+    },
+    timeoutMs: options.toolTimeoutMs,
+    output: TEXT_OUTPUT,
+    execute: (args, exec) => call(exec, 'browser_wait_for', args as Record<string, unknown>),
+  })
+
+  const storage = (): ToolDefinition => defineTool({
+    name: 'browser_storage',
+    description: 'Read or write the page Web Storage (localStorage or sessionStorage) of the controlled tab. Writing requires approval.',
+    parameters: {
+      area: { type: 'string', enum: ['local', 'session'], description: 'Which storage area; defaults to local.' },
+      action: { type: 'string', enum: ['get', 'set', 'remove', 'clear', 'keys'], description: 'get/set/remove one key, clear the area, or list keys; defaults to get.' },
+      key: { type: 'string', description: 'Key for get/set/remove.' },
+      value: { type: 'string', description: 'Value for set.' },
+      frame: FRAME_PARAMETER,
+    },
+    timeoutMs: options.toolTimeoutMs,
+    output: TEXT_OUTPUT,
+    execute: (args, exec) => call(exec, 'browser_storage', args as Record<string, unknown>),
+  })
+
+  const downloads = (): ToolDefinition => defineTool({
+    name: 'browser_downloads',
+    description: 'Inspect downloads of the controlled browser: list recent items with state and path, or wait for the next download to finish. Read-only.',
+    parameters: {
+      action: { type: 'string', required: true, enum: ['list', 'wait'], description: 'list recent downloads, or wait for one to complete.' },
+      limit: { type: 'number', description: 'Maximum items for list; defaults to 10.' },
+      timeoutMs: { type: 'number', description: 'wait timeout in milliseconds; defaults to 30000, capped at 120000.' },
+    },
+    timeoutMs: options.toolTimeoutMs,
+    output: TEXT_OUTPUT,
+    execute: (args, exec) => call(exec, 'browser_downloads', args as Record<string, unknown>),
+  })
+
+  const cookies = (): ToolDefinition => defineTool({
+    name: 'browser_cookies',
+    description: 'Read or write cookies for the controlled tab origin. Values are redacted unless includeValues=true; writing requires approval.',
+    parameters: {
+      action: { type: 'string', enum: ['list', 'get', 'set', 'remove'], description: 'list cookies, get/set/remove one name; defaults to list.' },
+      name: { type: 'string', description: 'Cookie name for get/set/remove.' },
+      value: { type: 'string', description: 'Cookie value for set.' },
+      domain: { type: 'string', description: 'Optional domain scope for set; defaults to the tab host.' },
+      includeValues: { type: 'boolean', description: 'Show cookie values instead of [redacted].' },
+    },
+    timeoutMs: options.toolTimeoutMs,
+    output: TEXT_OUTPUT,
+    execute: (args, exec) => call(exec, 'browser_cookies', args as Record<string, unknown>),
+  })
+
   return [
     snapshot(),
     click(),
+    hover(),
     type(),
     select(),
     drag(),
     press(),
     scroll(),
+    waitFor(),
+    storage(),
+    downloads(),
+    cookies(),
     navigate(),
     openTab(),
     listTabs(),

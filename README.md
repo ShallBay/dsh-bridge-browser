@@ -61,6 +61,19 @@
 | `browser_devtools_elements` / `browser_devtools_set_element_style` / `browser_devtools_set_element_attribute` | 查看元素与计算样式、修改样式与属性 |
 | `browser_devtools_network` / `browser_devtools_list_requests` / `browser_devtools_get_request` / `browser_devtools_request_body` | 抓取网络请求、查看请求与响应体 |
 
+### 1.2.0 新增
+
+| 工具 | 作用 |
+|---|---|
+| `browser_click { text }` | 按**可见文本**点击，不依赖快照编号——老系统里没有语义的下拉选项、菜单项也能点 |
+| `browser_hover` | 悬停：展开 hover 菜单、tooltip、悬浮卡片 |
+| `browser_wait_for` | 条件等待：`selector`（visible/attached/hidden）、`text`、`url`（子串或 `/正则/`），任一满足即返回 |
+| `browser_downloads` | 下载管理：`list` 看最近下载（状态、路径、大小），`wait` 等下一次下载完成——用于确认"生成并导出"真的落盘 |
+| `browser_cookies` | 当前页 Cookie 读写（默认打码，写操作需审批） |
+| `browser_storage` | localStorage / sessionStorage 读写（写操作需审批） |
+| `browser_bridge_status` | 桥状态自检：扩展是否连接、版本、协商能力（是否支持 devtools）、快照预算 |
+
+另外，点击/输入/按键前会做**可操作性预检**（隐藏元素直接报错而不是静默失败），索引因页面重渲染失效时会**自动重建一次索引再重试**。
 ## 安全与控制
 
 - **写操作默认要你确认**：点击、输入、按键、导航等动作会在浏览器侧边栏等你批准；页面读取按需进行。
@@ -143,6 +156,7 @@ npm run build        # 产物在 lib/
 | 1.0.6 | 同 1.0.5（1.0.5 首次发布被中断未生效，跳过该号） |
 | 1.1.0 | 指针序列点击、upload/clipboard/devtools、发现信标；新增 `browser_select` / `browser_drag`；滚动支持内层容器与 wheel 兜底；扩展版本与插件统一；Chrome 最低 124 |
 | 1.1.1 | 扩展面板的 GitHub 链接、检查更新源、更新与卸载命令指向本仓库与 npm |
+| 1.2.0 | 新增 rowser_click { text }、rowser_hover、rowser_wait_for、rowser_downloads、rowser_cookies、rowser_storage、rowser_bridge_status；可操作性预检与索引失效自愈 |
 
 ## 已知限制
 

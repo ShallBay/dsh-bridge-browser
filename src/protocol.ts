@@ -125,7 +125,7 @@ export const DEVTOOLS_TOOL_NAMES = [
 /** Frames sent by the extension to the bridge plugin. */
 export type ClientFrame =
   /** First frame, within HELLO_TIMEOUT_MS of socket open. */
-  | { t: 'hello'; token: string; caps: BridgeCaps }
+  | { t: 'hello'; token: string; caps: BridgeCaps; clientVersion?: string }
   /** Unary call projected by the active dsh Host adapter. */
   | { t: 'rpc'; id: string; method: string; payload: unknown }
   /** Answer or cancel a pending Host interaction waterfall. */
