@@ -1,6 +1,6 @@
 {
   "name": "@shallbay/dsh-bridge-browser",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Drive the Chrome tab you are already using from DeepSeek Harness: read pages as structured text and click, type, select, drag, hover, scroll, navigate, manage tabs, upload files and inspect downloads, with your logins and approvals intact.",
   "keywords": [
     "dsh",

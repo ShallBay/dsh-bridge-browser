@@ -158,6 +158,7 @@ npm run build        # 产物在 lib/
 | 1.1.1 | 扩展面板的 GitHub 链接、检查更新源、更新与卸载命令指向本仓库与 npm |
 | 1.2.0 | 新增 rowser_click { text }、rowser_hover、rowser_wait_for、rowser_downloads、rowser_cookies、rowser_storage、rowser_bridge_status；可操作性预检与索引失效自愈 |
 | 1.2.1 | npm 包描述改为纯功能描述；扩展版本同步为 1.2.1 |
+| 1.2.2 | 修复设置面板客户端脚本的中文文案编码损坏（导致 DSH 0.3.x 下插件页报 client-modules: loaded without registering）；恢复正确的 UTF-8 文案 |
 
 ## 已知限制
 
