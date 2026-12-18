@@ -18,16 +18,24 @@
  */
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import type { Duplex } from 'node:stream'
 import {
   BRIDGE_CONFIG_PATH,
+  BRIDGE_PATH,
   bridgeConfigPayload,
   type BridgeInstanceInfo,
 } from './protocol.ts'
 
 /** Options for {@link startDiscoveryBeacon}. */
 export interface DiscoveryBeaconOptions {
-  /** Real port the host webserver bound; a getter keeps late binding safe. */
-  hostPort: number | (() => number | undefined)
+  /**
+   * WebSocket upgrade handler for {@link BRIDGE_PATH} on the beacon's own
+   * port. The beacon also serves the bridge socket: DSH 0.3 fences every
+   * webserver upgrade behind its Host/Origin credential policy, which a
+   * chrome-extension origin can never satisfy, while a loopback socket the
+   * plugin owns keeps the bridge's own token handshake as the only gate.
+   */
+  onUpgrade?: (req: IncomingMessage, socket: Duplex, head: Buffer) => void
   /** Candidate ports, tried in order until one binds. */
   ports: readonly number[]
   /** Instance metadata carried in every answer. */
@@ -109,6 +117,9 @@ export async function startDiscoveryBeacon(
   for (const port of ports) {
     let server: Server | undefined
     server = createServer((req, res) => { answer(req, res, server as Server, options) })
+    server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
+      bridgeUpgrade(req, socket, head, server as Server, options)
+    })
     try {
       await listen(server, port)
     } catch (error) {
@@ -132,6 +143,33 @@ export async function startDiscoveryBeacon(
   return undefined
 }
 
+/** Hand a loopback `/ext/bridge` upgrade on the beacon's port to the bridge. */
+function bridgeUpgrade(
+  req: IncomingMessage,
+  socket: Duplex,
+  head: Buffer,
+  server: Server,
+  options: DiscoveryBeaconOptions,
+): void {
+  const port = boundPort(server)
+  if (!isBeaconHost(req.headers.host, port)) {
+    socket.destroy()
+    return
+  }
+  let pathname: string
+  try {
+    pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname
+  } catch {
+    socket.destroy()
+    return
+  }
+  if (pathname !== BRIDGE_PATH || options.onUpgrade === undefined) {
+    socket.destroy()
+    return
+  }
+  options.onUpgrade(req, socket, head)
+}
+
 /** Answer one beacon request. */
 function answer(
   req: IncomingMessage,
@@ -153,9 +191,9 @@ function answer(
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return finish(res, 405, { allow: 'GET, HEAD' })
   }
-  const hostPort = typeof options.hostPort === 'function' ? options.hostPort() : options.hostPort
-  if (hostPort === undefined || !Number.isInteger(hostPort) || hostPort < 1) return finish(res, 503)
-  const body = JSON.stringify(bridgeConfigPayload(hostPort, options.info, true))
+  // The beacon is also the bridge socket's listener, so the advertised URL
+  // names the beacon's own port rather than the host webserver's.
+  const body = JSON.stringify(bridgeConfigPayload(port, options.info, true))
   finish(res, 200, {
     'content-type': 'application/json',
     'cache-control': 'no-store',

@@ -18,6 +18,8 @@
  */
 
 import { randomUUID } from 'node:crypto'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { Duplex } from 'node:stream'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-attachment'
@@ -277,11 +279,14 @@ function mountBridge(
     const port = ctx.webServer.port
     return typeof port === 'number' ? port : undefined
   }
-  const configRoute: WebRoute = {
+  // The beacon also serves the bridge socket; once it is bound the answer
+  // names its port. The webserver port is only the legacy fallback.
+  let beaconBridgePort: number | undefined
+  const configRoute = {
     kind: 'exact',
     path: BRIDGE_CONFIG_PATH,
-    handler: (_req, res) => {
-      const port = hostPort()
+    handler: (_req: IncomingMessage, res: ServerResponse) => {
+      const port = beaconBridgePort ?? hostPort()
       if (port === undefined) {
         res.writeHead(503)
         res.end()
@@ -291,7 +296,11 @@ function mountBridge(
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
       res.end(body)
     },
-  }
+    // DSH 0.3 admits webserver routes only through its Host/Origin credential
+    // policy; this answer carries no secret (loopback skips the token), so it
+    // stays anonymous. Older hosts ignore the field.
+    auth: 'anonymous',
+  } as unknown as WebRoute
   ctx.effect(() => ctx.webServer.register(configRoute), 'bridge-browser: /ext/bridge-config route')
 
   // DSH Desktop starts the host with `--port 0`, so the Web port is different
@@ -299,7 +308,10 @@ function mountBridge(
   // the real URL, which keeps discovery to a bounded probe list. Remote
   // deployments bind a concrete interface address and are skipped: their
   // clients cannot use a 127.0.0.1 answer anyway.
-  mountDiscoveryBeacon(ctx, resolved, hostPort)
+  mountDiscoveryBeacon(ctx, resolved, {
+    onUpgrade: (req, socket, head) => { server.handleUpgrade(req, socket, head) },
+    onPort: (port) => { beaconBridgePort = port },
+  })
 
   ctx.effect(() => {
     const disposers = registerBrowserTools(ctx, server, {
@@ -382,14 +394,21 @@ function mountBridge(
  * The effect owns the beacon's lifetime: HMR and unload close it, so a reloaded
  * plugin never leaks a listening socket. Binding failures are diagnostics only —
  * the bridge itself is unaffected, and the extension still has the scan path.
+ * The beacon is also the bridge socket's listener: DSH 0.3 admits a webserver
+ * upgrade only through its Host/Origin credential policy, which a
+ * chrome-extension origin cannot satisfy, so the bridge serves its socket on
+ * the loopback port this plugin binds itself.
  * @param ctx - Cordis context owning the effect.
  * @param resolved - validated plugin configuration.
- * @param hostPort - getter for the port the host webserver actually bound.
+ * @param bridge - upgrade handler for the bridge socket and bound-port sink.
  */
 function mountDiscoveryBeacon(
   ctx: Context,
   resolved: ResolvedConfig,
-  hostPort: () => number | undefined,
+  bridge: {
+    onUpgrade: (req: IncomingMessage, socket: Duplex, head: Buffer) => void
+    onPort: (port: number | undefined) => void
+  },
 ): void {
   if (!resolved.beacon) {
     ctx.logger.info('browser bridge: discovery beacon disabled by configuration')
@@ -404,10 +423,10 @@ function mountDiscoveryBeacon(
     let disposed = false
     const warn = (message: string): void => { ctx.logger.warn(message) }
     void startDiscoveryBeacon({
-      hostPort,
       ports: resolved.beaconPorts,
       info: INSTANCE_INFO,
       warn,
+      onUpgrade: bridge.onUpgrade,
     }).then((started) => {
       if (started === undefined) return
       // A disposal that raced the asynchronous bind still has to release the port.
@@ -416,6 +435,7 @@ function mountDiscoveryBeacon(
         return
       }
       beacon = started
+      bridge.onPort(started.port)
       ctx.logger.info(`browser bridge: discovery beacon on http://127.0.0.1:${String(started.port)}${BRIDGE_CONFIG_PATH}`)
     }, (error: unknown) => {
       warn(`browser bridge: discovery beacon failed: ${error instanceof Error ? error.message : String(error)}`)
@@ -424,6 +444,7 @@ function mountDiscoveryBeacon(
       disposed = true
       const bound = beacon
       beacon = undefined
+      bridge.onPort(undefined)
       return bound?.close()
     }
   }, 'bridge-browser: discovery beacon')
